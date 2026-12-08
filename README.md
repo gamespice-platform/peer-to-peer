@@ -4,9 +4,24 @@ Sessions that players host for each other: join codes, a lobby, readiness, deter
 
 Part of the [**GameSpice**](https://gamespice.net) collection: modular, MIT-licensed building blocks for games on the GameSpice platform (only the TMC website back end is closed). The addon is MIT, built with Claude Code, and ships a headless suite (`p2p_selftest`, see Test). It is used for real: the games in [Zee's Games](https://zeesgames.com) are built on GameSpice addons and run on live servers.
 
-## Install
+## What it does
+
+| Feature | State |
+| --- | --- |
+| Lobby with members, readiness and join slots (`GSP2PLobby`) | Works |
+| Six-character join codes | Works |
+| Deterministic host election and migration (`lobby.elect_host()`) | Works |
+| Trust levels: host-authoritative, verified, sandboxed (`GSP2PConfig.Trust`) | Works |
+| A plain account of the limits NAT sets | Documented |
+
+## Install / Getting started
 
 Copy `addons/gs_peer_to_peer/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-peer-to-peer in **Project > Project Settings > Plugins**. gs-core is the only dependency. WebRTC is optional and is reached by name at runtime.
+
+```bash
+git clone https://github.com/gamespice-platform/peer-to-peer
+cp -r peer-to-peer/addons/gs_peer_to_peer your-project/addons/   # then enable the plugin; copy gs_core too
+```
 
 ## Use
 
@@ -51,6 +66,11 @@ if not GSP2PSession.available():
 godot --headless --path . --import
 godot --headless --path . res://examples/p2p_selftest.tscn
 ```
+
+## Documentation
+
+- [`docs/design.md`](docs/design.md): Design.
+- [`docs/history.md`](docs/history.md): History.
 
 ## Used by
 
