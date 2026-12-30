@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # History
 
 What building GameSpice Peer-to-Peer found. Three forms of one bug: an answer that depended on which message arrived first. The rules are in [design.md](design.md).
