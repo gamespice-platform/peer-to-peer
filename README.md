@@ -2,6 +2,8 @@
 
 Sessions that players host for each other: join codes, a lobby, readiness, deterministic host migration, and a plain account of what NAT will not let you do.
 
+Requires Godot 4.7+.
+
 Part of the [**GameSpice**](https://gamespice.net) collection: modular, MIT-licensed building blocks for games on the GameSpice platform (only the TMC website back end is closed). The addon is MIT, built with Claude Code, and ships a headless suite (`p2p_selftest`, see Test). It is used for real: the games in [Zee's Games](https://zeesgames.com) are built on GameSpice addons and run on live servers.
 
 ## What it does
