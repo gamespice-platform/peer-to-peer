@@ -1,5 +1,5 @@
 class_name GSP2PSignaller
-extends RefCounted
+extends GSSimP2PSignaller
 
 ## How two peers exchange the handful of messages they need to find each other.
 ##
@@ -20,6 +20,8 @@ signal received(message: Dictionary)
 ## The signaller's own connection went away. Not the game's.
 signal disconnected(reason: String)
 
+var _result: Script = GSResult
+
 
 ## Announces a session and returns its code.
 func host(_code: String, _info: Dictionary) -> GSResult:
@@ -29,20 +31,6 @@ func host(_code: String, _info: Dictionary) -> GSResult:
 ## Asks to join a session by code.
 func join(_code: String, _info: Dictionary) -> GSResult:
 	return GSResult.fail(GSError.CODE_UNSUPPORTED, "this signaller cannot join")
-
-
-## Sends one message to one peer, or to everybody when [param to] is empty.
-func send(_to: StringName, _kind: StringName, _payload: Dictionary) -> GSResult:
-	return GSResult.fail(GSError.CODE_UNSUPPORTED, "this signaller cannot send")
-
-
-## Stops. A signaller is finished with once the peers are connected.
-##
-## [b]Worth actually calling.[/b] The rendezvous is needed to establish a session and not
-## to run one, and a game that holds the connection open for the whole match has turned
-## its serverless design into a server with extra steps.
-func leave() -> void:
-	pass
 
 
 func connected() -> bool:

@@ -62,10 +62,7 @@ func join(code: String, info: Dictionary) -> GSResult:
 	_code = code
 	_joined = true
 
-	var body: Variant = res.value
-	if body is Dictionary:
-		for peer in (body as Dictionary).get("peers", []):
-			received.emit({"from": str(peer), "kind": "present", "payload": {}})
+	_present(res.value)
 	return GSResult.success(null)
 
 
@@ -94,16 +91,7 @@ func poll() -> GSResult:
 	_note("poll", res)
 	if not res.ok:
 		return res
-	var body: Variant = res.value
-	if not (body is Dictionary):
-		return GSResult.success(0)
-	var d := body as Dictionary
-	_cursor = int(d.get("cursor", _cursor))
-	var messages: Array = d.get("messages", [])
-	for m in messages:
-		if m is Dictionary:
-			received.emit(m)
-	return GSResult.success(messages.size())
+	return _deliver(res.value)
 
 
 func leave() -> void:

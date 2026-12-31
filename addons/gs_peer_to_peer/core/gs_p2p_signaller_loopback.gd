@@ -15,6 +15,7 @@ extends GSP2PSignaller
 ## through -- makes the test harder to read without making anything safer.
 static var _switchboards: Dictionary = {}
 
+var _rooms: Dictionary = _switchboards
 var id: StringName = &""
 var _code: String = ""
 var _joined := false
@@ -88,37 +89,6 @@ static func listed_codes() -> PackedStringArray:
 			out.append(String(code))
 	out.sort()
 	return out
-
-
-func send(to: StringName, kind: StringName, payload: Dictionary) -> GSResult:
-	if not _joined or not _switchboards.has(_code):
-		return GSResult.fail(GSError.CODE_STATE, "not in a session")
-	var peers: Dictionary = (_switchboards[_code] as Dictionary)["peers"]
-	var message := {"from": String(id), "kind": String(kind), "payload": payload.duplicate(true)}
-	if to == &"":
-		for other_id in peers.keys():
-			if other_id != id:
-				(peers[other_id] as GSP2PSignaller).received.emit(message)
-		return GSResult.success(null)
-	if not peers.has(to):
-		return GSResult.fail(GSError.CODE_INVALID, "'%s' is not in this session" % to)
-	(peers[to] as GSP2PSignaller).received.emit(message)
-	return GSResult.success(null)
-
-
-func leave() -> void:
-	if not _switchboards.has(_code):
-		return
-	var board: Dictionary = _switchboards[_code]
-	var peers: Dictionary = board["peers"]
-	peers.erase(id)
-	for other_id in peers.keys():
-		(peers[other_id] as GSP2PSignaller).received.emit({
-			"from": String(id), "kind": "left", "payload": {}
-		})
-	if peers.is_empty():
-		_switchboards.erase(_code)
-	_joined = false
 
 
 func connected() -> bool:

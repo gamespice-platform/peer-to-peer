@@ -1,5 +1,5 @@
 class_name GSP2PSession
-extends Node
+extends GSSimP2PSession
 
 ## A peer-to-peer session: a lobby, a signaller, and a transport nobody may name.
 ##
@@ -54,6 +54,7 @@ var local_id: StringName = &""
 
 var lobby: GSP2PLobby = null
 
+var _result: Script = GSResult
 var _peer: Object = null
 var _started_ms := 0
 var _state: StringName = &"idle"
@@ -250,22 +251,6 @@ func _precheck() -> GSResult:
 	return GSResult.success(null)
 
 
-## Works out who hosts, when nobody has said.
-##
-## Only ever fills an empty answer: a host that has been established is not re-elected
-## every time somebody joins, which would hand the session to whoever has been here
-## longest the moment a latecomer arrives.
-func _settle_host() -> void:
-	if lobby.host_id != &"" and lobby.has(lobby.host_id):
-		return
-	var elected := lobby.elect_host()
-	if elected == lobby.host_id:
-		return
-	var previous := lobby.host_id
-	lobby.host_id = elected
-	host_changed.emit(previous, elected)
-
-
 func _bind_signaller() -> void:
 	if not signaller.received.is_connected(_on_signal):
 		signaller.received.connect(_on_signal)
@@ -305,100 +290,6 @@ func peer() -> Object:
 
 
 # --- Signalling -------------------------------------------------------------
-
-func _on_signal(message: Dictionary) -> void:
-	var from := StringName(str(message.get("from", "")))
-	var kind := str(message.get("kind", ""))
-	var payload: Dictionary = message.get("payload", {})
-	_last_seen[from] = Time.get_ticks_msec()
-
-	match kind:
-		"joined":
-			var res := lobby.add_member(from, str(payload.get("name", from)), Time.get_ticks_msec())
-			if res.ok:
-				_settle_host()
-				membership_changed.emit(lobby.member_ids())
-		"present":
-			lobby.add_member(from, str(payload.get("name", from)), Time.get_ticks_msec())
-			_settle_host()
-			membership_changed.emit(lobby.member_ids())
-		"left":
-			_on_peer_gone(from)
-		"host":
-			# A host announcement is taken only from the peer the election already agrees
-			# on. A peer that simply declares itself host is how a session is stolen, and
-			# the election is a pure function every peer can compute for itself -- so there
-			# is never a reason to believe a claim over the arithmetic.
-			var expected := lobby.elect_host()
-			if from != expected:
-				GSLog.warn(
-					CHANNEL,
-					"a peer claimed to be host and the election says otherwise",
-					{"claimed": String(from), "elected": String(expected)}
-				)
-				return
-			var previous := lobby.host_id
-			lobby.host_id = from
-			if previous != from:
-				host_changed.emit(previous, from)
-		"ready":
-			lobby.set_ready(from, bool(payload.get("ready", true)))
-		_:
-			pass
-
-
-func _on_peer_gone(id: StringName) -> void:
-	var was_host := lobby.is_host(id)
-	if not was_host or not config.migrate_host:
-		lobby.remove_member(id)
-		membership_changed.emit(lobby.member_ids())
-		return
-
-	var previous := lobby.host_id
-	var next := lobby.migrate_from(id)
-	membership_changed.emit(lobby.member_ids())
-	if next == &"":
-		ended.emit(GSResult.fail(GSError.CODE_STATE, "everybody has left"))
-		return
-	host_changed.emit(previous, next)
-	if next == local_id and signaller != null:
-		# The new host says so once. Everybody else has already worked it out, so this is
-		# a confirmation rather than an instruction -- and it is checked against the
-		# election on the receiving side for exactly that reason.
-		signaller.send(&"", &"host", {})
-
-
-func _on_signaller_lost(reason: String) -> void:
-	# The rendezvous going away is not the session going away. Once peers are connected
-	# they do not need it, and treating its loss as an end is how a game drops everybody
-	# because a web server restarted.
-	GSLog.info(CHANNEL, "the signaller disconnected", {"why": reason, "state": String(_state)})
-
-
-func _process(_delta: float) -> void:
-	if _state == &"idle" or config == null:
-		return
-
-	if _state == &"joining" and Time.get_ticks_msec() - _started_ms > int(
-		config.connect_timeout_sec * 1000.0
-	):
-		_state = &"idle"
-		var why := "could not reach the host"
-		if not config.has_relay():
-			why += "; no relay is configured, so peers behind strict NAT cannot connect"
-		ended.emit(GSResult.fail(GSError.CODE_TIMEOUT, why))
-		return
-
-	if not config.migrate_host or lobby.host_id == local_id:
-		return
-	var seen := int(_last_seen.get(lobby.host_id, _started_ms))
-	if Time.get_ticks_msec() - seen > int(config.host_timeout_sec * 1000.0):
-		_on_peer_gone(lobby.host_id)
-
-
-func note_seen(id: StringName) -> void:
-	_last_seen[id] = Time.get_ticks_msec()
-
 
 # --- Reporting --------------------------------------------------------------
 
