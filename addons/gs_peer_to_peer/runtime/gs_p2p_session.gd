@@ -223,7 +223,7 @@ func join(code: String, display_name: String) -> GSResult:
 	return GSResult.success(null)
 
 
-func leave() -> void:
+func leave() -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	if signaller != null:
 		signaller.call(&"leave")
 	if _peer != null and is_instance_valid(_peer):
