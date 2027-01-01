@@ -399,14 +399,14 @@ func _test_session() -> void:
 	_check(beat_guest.lobby.host_id == beat_host.local_id, "the guest knows who hosts")
 
 	beat_guest.note_seen(beat_host.local_id)
-	beat_guest._process(0.0)
+	beat_guest.notification(Node.NOTIFICATION_PROCESS)
 	_check(
 		beat_guest.lobby.host_id == beat_host.local_id,
 		"a host heard from this instant stays the host"
 	)
 
 	OS.delay_msec(20)
-	beat_guest._process(0.0)
+	beat_guest.notification(Node.NOTIFICATION_PROCESS)
 	_check(
 		beat_guest.lobby.host_id == beat_guest.local_id,
 		"and one nothing has called note_seen about is migrated away from -- which is why a "
