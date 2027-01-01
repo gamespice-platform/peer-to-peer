@@ -225,7 +225,7 @@ func join(code: String, display_name: String) -> GSResult:
 
 func leave() -> void:
 	if signaller != null:
-		signaller.leave()
+		signaller.call(&"leave")
 	if _peer != null and is_instance_valid(_peer):
 		# Called through the string, like everything else about the peer.
 		_peer.call("close")
