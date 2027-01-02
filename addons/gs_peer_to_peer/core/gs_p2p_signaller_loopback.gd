@@ -13,9 +13,9 @@ extends GSP2PSignaller
 ## reason the family's no-autoload rule exists to protect: nothing outside a test ever
 ## constructs one, and the alternative -- a registry object every test has to thread
 ## through -- makes the test harder to read without making anything safer.
-static var _switchboards: Dictionary = {}
+static var _switchboards: Dictionary[String, Dictionary] = {}
 
-var _rooms: Dictionary = _switchboards
+var _rooms: Dictionary[String, Dictionary] = _switchboards
 var id: StringName = &""
 var _code: String = ""
 var _joined := false
