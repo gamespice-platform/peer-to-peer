@@ -16,8 +16,8 @@ extends Node
 ## godot --headless --path . res://examples/p2p_selftest.tscn
 ## [/codeblock]
 
-const SECTIONS := 8
-const CHECKS := 87
+const SECTIONS := 9
+const CHECKS := 92
 
 var _passed := 0
 var _failed := 0
@@ -39,6 +39,7 @@ func _run() -> void:
 	_test_election()
 	_test_signalling()
 	await _test_session()
+	await _test_upkeep()
 	await _test_a_signaller_that_awaits()
 	await _test_transport_absence()
 
@@ -461,6 +462,54 @@ func _test_transport_absence() -> void:
 	no_meeting.queue_free()
 
 
+func _test_upkeep() -> void:
+	_section("The session keeps the rendezvous going")
+
+	GSP2PSignallerLoopback.reset_all()
+	var first := _session(&"aaa_first")
+	var first_code: String = (await first.host("First")).value
+	var second := _session(&"bbb_second")
+	var third := _session(&"ccc_third")
+	await second.join(first_code, "Second")
+	await third.join(first_code, "Third")
+	_check(second.state() == &"joined", "a joiner that has heard the host is no longer joining")
+	third.config.host_timeout_sec = 0.01
+	OS.delay_msec(30)
+	first._on_beat_timer()
+	third._process(0.0)
+	_check(third.lobby.host_id == first.local_id, "the host's own beat keeps it the host")
+	OS.delay_msec(30)
+	third._process(0.0)
+	var next_host: StringName = third.lobby.host_id
+	third._process(0.0)
+	_check(
+		next_host != first.local_id and third.lobby.host_id == next_host,
+		"a newly elected host is timed from its election, not dropped on the next frame"
+	)
+	first.queue_free()
+	second.queue_free()
+	third.queue_free()
+
+	var polled := PolledSignaller.new(&"poller")
+	var poller := _session(&"poller")
+	poller.signaller = polled
+	await poller.host("Poller")
+	poller._on_beat_timer()
+	_check(polled.polls == 1, "the session polls its signaller, so a game need not")
+	poller.auto_poll = false
+	poller._on_beat_timer()
+	_check(polled.polls == 1, "unless the game says it does that itself")
+	poller.queue_free()
+
+
+class PolledSignaller extends GSP2PSignallerLoopback:
+	var polls := 0
+
+	func poll() -> GSResult:
+		polls += 1
+		return GSResult.success(0)
+
+
 # --- A signaller that awaits ---------------------------------------------------
 
 ## A GSHttp that answers a POST a frame later, the way a real one does, without a socket.
@@ -495,7 +544,7 @@ func _test_a_signaller_that_awaits() -> void:
 	var guest := _session(&"bob")
 	guest.signaller = GSP2PSignallerHttp.new("http://rendezvous.invalid", &"bob", http)
 	var joined: GSResult = await guest.join(String(hosted.value) if hosted != null and hosted.ok else "AAAAAA", "Bob")
-	_check(joined != null and joined.ok and guest.state() == &"joining", "joining through one works too")
+	_check(joined != null and joined.ok and guest.state() == &"joined", "joining through one works too, and hearing the host ends joining")
 	_check(guest.lobby.members.size() == 2, "and the peers the rendezvous named are in the lobby")
 
 	host.queue_free()

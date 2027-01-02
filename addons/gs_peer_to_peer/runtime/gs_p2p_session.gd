@@ -55,7 +55,12 @@ var local_id: StringName = &""
 var lobby: GSP2PLobby = null
 
 var _result: Script = GSResult
+## Call [code]poll()[/code] on a signaller that has one, for as long as the session lasts.
+## Off for a game that polls by itself.
+@export var auto_poll: bool = true
+
 var _peer: Object = null
+var _polling := false
 var _started_ms := 0
 var _state: StringName = &"idle"
 var _last_seen: Dictionary = {}
@@ -75,6 +80,13 @@ func setup() -> GSResult:
 
 	if local_id == &"":
 		local_id = _make_local_id()
+
+	# A timer rather than _process: rendezvous traffic is once a second at most.
+	var beat := Timer.new()
+	beat.wait_time = clampf(config.host_timeout_sec / 4.0, 0.25, 1.0)
+	beat.autostart = true
+	beat.timeout.connect(_on_beat_timer)
+	add_child(beat)
 
 	if register_as_service:
 		GSRegistry.register(SERVICE, self)
@@ -218,7 +230,7 @@ func join(code: String, display_name: String) -> GSResult:
 	# when it turns out to be alone -- and until the signaller has said who is here, it
 	# cannot know that it is not.
 	_settle_host()
-	_state = &"joining"
+	_state = &"joined" if _last_seen.has(lobby.host_id) else &"joining"
 	_started_ms = Time.get_ticks_msec()
 	return GSResult.success(null)
 
@@ -290,6 +302,20 @@ func peer() -> Object:
 
 
 # --- Signalling -------------------------------------------------------------
+
+## Rendezvous upkeep: the host says it is still there, and everybody fetches what is waiting.
+func _on_beat_timer() -> void:  # hot-script: menu party lobby upkeep on a timer, at most four times a second
+	if _state == &"idle" or signaller == null:
+		return
+	if _state == &"joining" and _last_seen.has(lobby.host_id):
+		_state = &"joined"
+	if config.migrate_host and is_host():
+		signaller.send(&"", &"beat", {})
+	if auto_poll and not _polling and signaller.has_method(&"poll"):
+		_polling = true
+		await signaller.call(&"poll")
+		_polling = false
+
 
 # --- Reporting --------------------------------------------------------------
 

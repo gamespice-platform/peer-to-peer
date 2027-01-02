@@ -58,7 +58,7 @@ None of them is hidden behind a default that looks like it works. A deployment t
 
 **The signaller going away is not the session going away.** Connected peers do not need the rendezvous; treating its loss as the end drops everybody because a web server restarted. `_on_signaller_lost` logs at info and does nothing else.
 
-**`GSP2PSignallerHttp.poll()` is called by the game, not by itself.** A self-polling signaller carries on after the session no longer needs it, and a game that polls for the whole match has turned a serverless design into a server with extra steps. Only the caller knows when signalling is finished.
+**`GSP2PSignallerHttp.poll()` is called by the session, not by itself.** A self-polling signaller carries on after the session no longer needs it; the session stops when it is left. With no negotiation the rendezvous is the only channel between members, so signalling is not finished while the lobby is open. A game that knows better sets `auto_poll` to false.
 
 **The loopback signaller has static state, and `reset_all()`.** The one piece of global state in the addon: the alternative, a registry every test threads through, makes tests harder to read without making anything safer. `reset_all()` exists because state that survives a test makes a suite fail on its ninth run for reasons unrelated to the code (game-hungario's dedicated suite did exactly that through `user://`).
 

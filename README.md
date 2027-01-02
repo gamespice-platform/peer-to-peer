@@ -15,6 +15,11 @@ Part of the [**GameSpice**](https://gamespice.net) collection: modular, MIT-lice
 | Deterministic host election and migration (`lobby.elect_host()`) | Works |
 | Trust levels: host-authoritative, verified, sandboxed (`GSP2PConfig.Trust`) | Works |
 | A plain account of the limits NAT sets | Documented |
+| WebRTC negotiation (offer, answer, ICE) | Not implemented: the addon is a lobby only |
+
+`create_peer()` returns an unconnected WebRTC peer, and nothing here exchanges offers, answers or ICE candidates. A game gets a join code, a member list and an elected host; connecting the peers is the game's job.
+
+While in a session, `GSP2PSession` polls its signaller (`auto_poll`) and, when hosts migrate, the host sends a heartbeat through it.
 
 ## Install / Getting started
 
